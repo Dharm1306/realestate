@@ -1,5 +1,24 @@
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export function apiUrl(path) {
+  if (!path.startsWith('/')) return path;
+  return `${API_BASE}${path}`;
+}
+
+export function installApiBaseInterceptor() {
+  if (typeof window === 'undefined' || !API_BASE || window.__findFetchPatched) return;
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    if (typeof input === 'string' && input.startsWith('/api/')) {
+      return nativeFetch(apiUrl(input), { credentials: 'include', ...init });
+    }
+    return nativeFetch(input, init);
+  };
+  window.__findFetchPatched = true;
+}
+
 function getCookie(name) {
   if (typeof document === 'undefined') return '';
   const match = document.cookie
@@ -15,7 +34,7 @@ export async function ensureCsrfToken() {
   if (existing) return existing;
 
   if (!csrfPromise) {
-    csrfPromise = fetch('/api/csrf-token', { credentials: 'include' })
+    csrfPromise = fetch(apiUrl('/api/csrf-token'), { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : {}))
       .then((data) => data.csrfToken || getCookie('csrf_token'))
       .catch(() => '')
@@ -54,7 +73,7 @@ export async function apiFetch(url, options = {}) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, {
+    const res = await fetch(apiUrl(url), {
       ...options,
       method,
       headers,

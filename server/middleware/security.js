@@ -99,10 +99,12 @@ export function issueCsrfToken(req, res) {
       ? existing
       : crypto.randomBytes(32).toString('hex');
 
+  const isProd = process.env.NODE_ENV === 'production';
+  const sameSite = process.env.COOKIE_SAME_SITE || (isProd ? 'none' : 'lax');
   res.cookie('csrf_token', token, {
     httpOnly: false,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite,
+    secure: isProd || sameSite === 'none',
     maxAge: 24 * 60 * 60 * 1000,
     path: '/',
   });

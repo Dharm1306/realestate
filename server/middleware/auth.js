@@ -18,21 +18,26 @@ export function signToken(user) {
   );
 }
 
+function getCookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
+  const sameSite = process.env.COOKIE_SAME_SITE || (isProd ? 'none' : 'lax');
+  return {
+    httpOnly: true,
+    sameSite,
+    secure: isProd || sameSite === 'none',
+    path: '/',
+  };
+}
+
 export function setAuthCookie(res, token) {
   res.cookie('token', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    ...getCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
 
 export function clearAuthCookie(res) {
-  res.clearCookie('token', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-  });
+  res.clearCookie('token', getCookieOptions());
 }
 
 function extractToken(req) {

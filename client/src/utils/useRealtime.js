@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from './api';
 
 export function useRealtime(onEvent) {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
     if (typeof EventSource === 'undefined') return undefined;
-    const source = new EventSource('/api/realtime/events', { withCredentials: true });
+    const source = new EventSource(apiUrl('/api/realtime/events'), { withCredentials: true });
 
     const handleOpen = () => setConnected(true);
     const handleError = () => setConnected(false);
