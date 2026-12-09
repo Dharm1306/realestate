@@ -125,30 +125,42 @@ export async function startServer() {
   }
 
   const PORT = process.env.PORT || 5000;
-
-  await mongoose.connect(process.env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 5000,
-    maxPoolSize: 10,
-    minPoolSize: 2,
-  });
-  console.log('Connected to MongoDB Atlas');
-
-  const seeded = await seedDatabaseIfEmpty();
-  if (Object.keys(seeded).length > 0) {
-    console.log('Seeded empty MongoDB Atlas collections:', seeded);
-  }
-
   const app = createApp();
   const server = app.listen(PORT, () => {
     console.log(`FIND Real Estate server running on http://localhost:${PORT}`);
   });
 
+  const connectMongo = async () => {
+    try {
+      await mongoose.connect(process.env.MONGODB_URI, {
+        serverSelectionTimeoutMS: 8000,
+        maxPoolSize: 10,
+        minPoolSize: 2,
+      });
+      console.log('Connected to MongoDB Atlas');
+
+      const seeded = await seedDatabaseIfEmpty();
+      if (Object.keys(seeded).length > 0) {
+        console.log('Seeded empty MongoDB Atlas collections:', seeded);
+      }
+    } catch (err) {
+      console.warn(
+        `[MongoDB] Connection unavailable (${err.message}). Running with read-only fallback data; retrying in 15s...`
+      );
+      setTimeout(connectMongo, 15_000).unref();
+    }
+  };
+
+  connectMongo();
+
   const shutdown = async (signal) => {
     console.log(`Received ${signal}. Shutting down gracefully...`);
     server.close(async () => {
       try {
-        await mongoose.connection.close();
-        console.log('MongoDB connection closed.');
+        if (mongoose.connection.readyState !== 0) {
+          await mongoose.connection.close();
+          console.log('MongoDB connection closed.');
+        }
         process.exit(0);
       } catch (err) {
         console.error('Error closing MongoDB connection:', err);

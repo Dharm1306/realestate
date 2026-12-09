@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { AnalyticsEvent } from '../models.js';
 import { optionalAuth, requireAuth, requireRole } from '../middleware/auth.js';
 import { validate, analyticsEventSchema } from '../validators.js';
@@ -7,6 +8,9 @@ const router = Router();
 
 router.post('/events', optionalAuth, validate(analyticsEventSchema), async (req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(202).json({ recorded: false, queued: true });
+    }
     await AnalyticsEvent.create({
       ...req.body,
       userId: req.user?._id,

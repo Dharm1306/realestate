@@ -1,12 +1,23 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { Agent, BlogPost, Neighborhood, Testimonial } from '../models.js';
-import { SITE_CONTENT } from '../data.js';
+import {
+  SITE_CONTENT,
+  TESTIMONIALS,
+  BLOG_POSTS,
+  NEIGHBORHOODS,
+  SEED_AGENTS,
+  SEED_NEIGHBORHOOD_DETAILS,
+} from '../data.js';
 import { validateObjectId } from '../middleware/auth.js';
 
 const router = Router();
 
 router.get('/testimonials', async (_req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json(TESTIMONIALS);
+    }
     const items = await Testimonial.find().sort({ order: 1, createdAt: 1 }).lean();
     res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     res.json(
@@ -26,6 +37,9 @@ router.get('/testimonials', async (_req, res, next) => {
 
 router.get('/posts', async (_req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json(BLOG_POSTS);
+    }
     const posts = await BlogPost.find({ published: true }).sort({ date: -1 }).lean();
     res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     res.json(
@@ -59,6 +73,9 @@ router.get('/posts/:slug', async (req, res, next) => {
 
 router.get('/neighborhoods', async (_req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json(NEIGHBORHOODS);
+    }
     const docs = await Neighborhood.find().sort({ region: 1, name: 1 }).lean();
     const grouped = {};
     for (const doc of docs) {
@@ -74,6 +91,13 @@ router.get('/neighborhoods', async (_req, res, next) => {
 
 router.get('/neighborhoods/details', async (req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json(
+        req.query.region
+          ? SEED_NEIGHBORHOOD_DETAILS.filter((n) => n.region === String(req.query.region))
+          : SEED_NEIGHBORHOOD_DETAILS
+      );
+    }
     const filter = req.query.region ? { region: String(req.query.region) } : {};
     const docs = await Neighborhood.find(filter).sort({ region: 1, name: 1 });
     res.json(docs);
@@ -84,6 +108,12 @@ router.get('/neighborhoods/details', async (req, res, next) => {
 
 router.get('/agents', async (req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      const list = req.query.market
+        ? SEED_AGENTS.filter((a) => a.markets?.includes(String(req.query.market)))
+        : SEED_AGENTS;
+      return res.json(list);
+    }
     const filter = req.query.market ? { markets: String(req.query.market) } : {};
     const agents = await Agent.find(filter).sort({ featured: -1, transactionsCount: -1 }).lean();
     res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');

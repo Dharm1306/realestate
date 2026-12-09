@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { Listing } from '../models.js';
+import { SEED_LISTINGS } from '../data.js';
 import { requireAuth, requireRole, validateObjectId } from '../middleware/auth.js';
 import { escapeRegex } from '../middleware/security.js';
 import { validate, createListingSchema, updateListingSchema } from '../validators.js';
@@ -65,6 +67,35 @@ router.get('/', async (req, res, next) => {
       res.set('X-Cache', 'HIT');
       res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
       return res.json(cached);
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const q = String(query || '').toLowerCase();
+      let items = SEED_LISTINGS.filter((item) => {
+        if (item.price < minP || item.price > maxP) return false;
+        if (neighborhood && neighborhood !== 'All' && item.neighborhood !== String(neighborhood)) return false;
+        if (status && item.status !== String(status)) return false;
+        if (propertyType && item.propertyType !== String(propertyType)) return false;
+        if (minBeds > 0 && (item.beds || 0) < minBeds) return false;
+        if (minBaths > 0 && (item.baths || 0) < minBaths) return false;
+        if (q) {
+          const hay = `${item.title} ${item.address} ${item.neighborhood} ${item.agentName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (sort === 'price_asc') items = [...items].sort((a, b) => a.price - b.price);
+      if (sort === 'price_desc') items = [...items].sort((a, b) => b.price - a.price);
+      if (sort === 'oldest') items = [...items].reverse();
+      const total = items.length;
+      const results = items.slice((pageNum - 1) * limitNum, pageNum * limitNum);
+      res.set('X-Data-Source', 'fallback');
+      return res.json({
+        total,
+        page: pageNum,
+        totalPages: Math.max(1, Math.ceil(total / limitNum)),
+        results,
+      });
     }
 
     const [total, results] = await Promise.all([
