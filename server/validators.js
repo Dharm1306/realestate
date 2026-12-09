@@ -52,6 +52,7 @@ export const createListingSchema = z.object({
   baths: z.coerce.number().min(0).max(50).default(0),
   sqft: z.coerce.number().min(0).max(500000).default(0),
   images: z.array(z.string().trim().min(1)).max(20).optional().default([]),
+  videos: z.array(z.string().trim().min(1)).max(5).optional().default([]),
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
   agentName: z.string().trim().max(120).optional(),
@@ -79,4 +80,21 @@ export const inquirySchema = z.object({
 export const inquiryStatusSchema = z.object({
   status: z.enum(['new', 'contacted', 'scheduled', 'closed']),
   assignedAgentEmail: z.string().trim().email().toLowerCase().optional(),
+});
+
+export const paymentIntentSchema = z.object({
+  name: z.string().trim().min(2, 'Name is required.').max(120),
+  email: z.string().trim().email('Valid email is required.').toLowerCase(),
+  amount: z.coerce.number().min(1, 'Amount must be at least $1.').max(10000000),
+  method: z.enum(['card', 'ach']).default('card'),
+  reference: z.string().trim().max(200).optional().default(''),
+  listingId: z.string().trim().max(64).optional().default(''),
+});
+
+export const analyticsEventSchema = z.object({
+  event: z.string().trim().min(1).max(80),
+  path: z.string().trim().max(300).optional().default('/'),
+  listingId: z.string().trim().max(64).optional().default(''),
+  sessionId: z.string().trim().max(100).optional().default(''),
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional().default({}),
 });

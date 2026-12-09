@@ -8,6 +8,8 @@ import {
   inquiryStatusSchema,
   newsletterSchema,
 } from '../validators.js';
+import { sendInquiryConfirmationEmail } from '../services/emailService.js';
+import { broadcastEvent } from '../services/realtime.js';
 
 const router = Router();
 
@@ -42,6 +44,12 @@ router.post(
         message,
         type,
       });
+      sendInquiryConfirmationEmail({ name, email, type }).catch(() => {});
+      broadcastEvent(
+        'inquiry:created',
+        { inquiryId: inquiry._id, type, name },
+        { roles: ['agent', 'admin'] }
+      );
       return res.status(201).json({
         message: 'Inquiry received. A FIND agent will reach out shortly.',
         inquiry,

@@ -64,6 +64,7 @@ const listingSchema = new mongoose.Schema(
     baths: { type: Number, default: 0, min: 0 },
     sqft: { type: Number, default: 0, min: 0 },
     images: [{ type: String }],
+    videos: [{ type: String }],
     lat: { type: Number, required: true },
     lng: { type: Number, required: true },
     agentName: { type: String, default: 'FIND Certified Agent' },
@@ -161,3 +162,74 @@ const inquirySchema = new mongoose.Schema(
 );
 
 export const Inquiry = mongoose.model('Inquiry', inquirySchema);
+
+const mediaAssetSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, default: '' },
+    provider: { type: String, enum: ['cloudinary', 'local'], default: 'local' },
+    resourceType: { type: String, enum: ['image', 'video'], required: true },
+    mimeType: { type: String, required: true },
+    bytes: { type: Number, default: 0 },
+    originalName: { type: String, default: '' },
+    listingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Listing' },
+    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  },
+  { timestamps: true }
+);
+
+export const MediaAsset = mongoose.model('MediaAsset', mediaAssetSchema);
+
+const paymentSchema = new mongoose.Schema(
+  {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    listingId: { type: String, default: '' },
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    reference: { type: String, default: '' },
+    method: { type: String, enum: ['card', 'ach'], default: 'card' },
+    baseAmount: { type: Number, required: true, min: 1 },
+    feeAmount: { type: Number, default: 0, min: 0 },
+    totalAmount: { type: Number, required: true, min: 1 },
+    currency: { type: String, default: 'usd' },
+    provider: { type: String, enum: ['stripe', 'simulated'], default: 'simulated' },
+    providerIntentId: { type: String, index: true },
+    status: {
+      type: String,
+      enum: ['pending', 'succeeded', 'failed', 'refunded'],
+      default: 'pending',
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
+
+export const Payment = mongoose.model('Payment', paymentSchema);
+
+const webhookEventSchema = new mongoose.Schema(
+  {
+    provider: { type: String, required: true },
+    eventId: { type: String, required: true, unique: true },
+    eventType: { type: String, required: true },
+    processedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+export const WebhookEvent = mongoose.model('WebhookEvent', webhookEventSchema);
+
+const analyticsEventSchema = new mongoose.Schema(
+  {
+    event: { type: String, required: true, index: true },
+    path: { type: String, default: '/' },
+    listingId: { type: String, default: '' },
+    metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    sessionId: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+analyticsEventSchema.index({ createdAt: -1, event: 1 });
+
+export const AnalyticsEvent = mongoose.model('AnalyticsEvent', analyticsEventSchema);

@@ -3,6 +3,8 @@ import { Listing } from '../models.js';
 import { requireAuth, requireRole, validateObjectId } from '../middleware/auth.js';
 import { escapeRegex } from '../middleware/security.js';
 import { validate, createListingSchema, updateListingSchema } from '../validators.js';
+import { cacheGet, cacheSet, invalidateCachePrefix } from '../services/cache.js';
+import { broadcastEvent } from '../services/realtime.js';
 
 const router = Router();
 
@@ -57,6 +59,14 @@ router.get('/', async (req, res, next) => {
       price_desc: { price: -1 },
     };
 
+    const cacheKey = `listings:${JSON.stringify(req.query)}`;
+    const cached = cacheGet(cacheKey);
+    if (cached) {
+      res.set('X-Cache', 'HIT');
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      return res.json(cached);
+    }
+
     const [total, results] = await Promise.all([
       Listing.countDocuments(filter),
       Listing.find(filter)
@@ -66,13 +76,16 @@ router.get('/', async (req, res, next) => {
         .lean(),
     ]);
 
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
-    return res.json({
+    const payload = {
       total,
       page: pageNum,
       totalPages: Math.max(1, Math.ceil(total / limitNum)),
       results,
-    });
+    };
+    cacheSet(cacheKey, payload, 60_000);
+    res.set('X-Cache', 'MISS');
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    return res.json(payload);
   } catch (err) {
     return next(err);
   }
@@ -104,6 +117,8 @@ router.post(
         agentEmail: req.body.agentEmail || req.user.email,
         createdBy: req.user._id,
       });
+      invalidateCachePrefix('listings:');
+      broadcastEvent('listing:created', { listingId: listing._id, title: listing.title });
       return res.status(201).json(listing);
     } catch (err) {
       return next(err);
@@ -133,6 +148,8 @@ router.patch(
 
       Object.assign(listing, req.body);
       await listing.save();
+      invalidateCachePrefix('listings:');
+      broadcastEvent('listing:updated', { listingId: listing._id, title: listing.title });
       return res.json(listing);
     } catch (err) {
       return next(err);
@@ -160,6 +177,7 @@ router.delete(
       }
 
       await listing.deleteOne();
+      invalidateCachePrefix('listings:');
       return res.json({ message: 'Listing deleted successfully.' });
     } catch (err) {
       return next(err);

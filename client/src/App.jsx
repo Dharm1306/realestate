@@ -9,6 +9,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { useSeo } from './utils/useSeo';
+import { trackEvent } from './utils/analytics';
 
 const SearchPage = lazy(() =>
   import('./pages/SearchPage').then((m) => ({ default: m.SearchPage }))
@@ -94,6 +95,7 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
     ScrollTrigger.refresh();
+    trackEvent('page_view', { path: pathname });
   }, [pathname]);
 
   return (

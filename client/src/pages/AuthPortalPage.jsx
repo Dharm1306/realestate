@@ -48,8 +48,10 @@ export function AuthPortalPage() {
     lat: '40.7248',
     lng: '-73.9983',
     image: IMAGE_PRESETS[0].url,
+    video: '',
     description: '',
   });
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [listingMsg, setListingMsg] = useState({ type: '', text: '' });
 
   const isAgentOrAdmin = user?.role === 'agent' || user?.role === 'admin';
@@ -121,6 +123,7 @@ export function AuthPortalPage() {
           lat: Number(listingForm.lat),
           lng: Number(listingForm.lng),
           images: listingForm.image ? [listingForm.image] : ['/assets/arrows/2.jpg'],
+          videos: listingForm.video ? [listingForm.video] : [],
         }),
       });
       const data = await parseJsonSafe(res);
@@ -130,6 +133,39 @@ export function AuthPortalPage() {
       loadAgentData();
     } catch (err) {
       setListingMsg({ type: 'err', text: err.message });
+    }
+  };
+
+  const handleMediaUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    setListingMsg({ type: '', text: '' });
+    try {
+      const res = await apiFetch('/api/media/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': file.name,
+        },
+        body: file,
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Media upload failed');
+      const asset = data.asset;
+      if (asset.resourceType === 'video') {
+        setListingForm((prev) => ({ ...prev, video: asset.url }));
+      } else {
+        setListingForm((prev) => ({ ...prev, image: asset.url }));
+      }
+      setListingMsg({
+        type: 'ok',
+        text: `Uploaded ${asset.resourceType} to ${asset.provider} storage.`,
+      });
+    } catch (err) {
+      setListingMsg({ type: 'err', text: err.message });
+    } finally {
+      setUploadingMedia(false);
     }
   };
 
@@ -681,7 +717,22 @@ export function AuthPortalPage() {
                       {p.label}
                     </option>
                   ))}
+                  {listingForm.image && !IMAGE_PRESETS.some((p) => p.url === listingForm.image) && (
+                    <option value={listingForm.image}>Uploaded Photo ({listingForm.image})</option>
+                  )}
                 </select>
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '1.35rem', color: '#5d6363', marginBottom: '0.6rem' }}>
+                  Or Upload Photo / Video to Cloud Storage
+                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm"
+                  onChange={handleMediaUpload}
+                  disabled={uploadingMedia}
+                  className="portal-input"
+                />
               </div>
               <textarea
                 rows={3}

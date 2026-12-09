@@ -10,6 +10,7 @@ import {
 } from '../middleware/auth.js';
 import { authLimiter } from '../middleware/security.js';
 import { validate, registerSchema, loginSchema } from '../validators.js';
+import { sendWelcomeEmail } from '../services/emailService.js';
 
 const router = Router();
 
@@ -33,6 +34,7 @@ router.post('/register', authLimiter, validate(registerSchema), async (req, res,
 
     const token = signToken(user);
     setAuthCookie(res, token);
+    sendWelcomeEmail({ name: user.name, email: user.email }).catch(() => {});
 
     return res.status(201).json({ token, user });
   } catch (err) {

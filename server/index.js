@@ -16,12 +16,24 @@ import {
   requireCsrf,
   apiLimiter,
 } from './middleware/security.js';
+import { requestLogger, getMetrics } from './middleware/logger.js';
+import { optionalAuth, requireAuth, requireRole } from './middleware/auth.js';
+import { getCacheStats } from './services/cache.js';
+import { addSseClient, getRealtimeStats } from './services/realtime.js';
 import authRoutes from './routes/auth.js';
 import listingsRoutes from './routes/listings.js';
 import contentRoutes from './routes/content.js';
 import leadsRoutes from './routes/leads.js';
+import mediaRoutes from './routes/media.js';
+import paymentsRoutes from './routes/payments.js';
+import webhooksRoutes from './routes/webhooks.js';
+import integrationsRoutes from './routes/integrations.js';
+import analyticsRoutes from './routes/analytics.js';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export function createApp() {
   const app = express();
@@ -29,9 +41,17 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(requestIdMiddleware);
+  app.use(requestLogger);
   app.use(createHelmetMiddleware());
   app.use(createCorsMiddleware());
   app.use(cookieParser());
+
+  // Serve locally uploaded media in dev/fallback mode
+  app.use('/uploads', express.static(path.resolve(__dirname, 'uploads')));
+
+  // Webhooks use raw payload + HMAC signature verification (bypass JSON parser & browser CSRF)
+  app.use('/api/webhooks', webhooksRoutes);
+
   app.use(express.json({ limit: '100kb' }));
   app.use(sanitizeRequest);
   app.use('/api', apiLimiter);
@@ -46,11 +66,29 @@ export function createApp() {
     });
   });
 
+  app.get('/api/metrics', requireAuth, requireRole('admin', 'agent'), (_req, res) => {
+    res.json({
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+      requests: getMetrics(),
+      cache: getCacheStats(),
+      realtime: getRealtimeStats(),
+    });
+  });
+
+  app.get('/api/realtime/events', optionalAuth, (req, res) => {
+    addSseClient(req, res, req.user);
+  });
+
   app.get('/api/csrf-token', issueCsrfToken);
   app.use('/api', requireCsrf);
 
   app.use('/api/auth', authRoutes);
   app.use('/api/listings', listingsRoutes);
+  app.use('/api/media', mediaRoutes);
+  app.use('/api/payments', paymentsRoutes);
+  app.use('/api/integrations', integrationsRoutes);
+  app.use('/api/analytics', analyticsRoutes);
   app.use('/api', contentRoutes);
   app.use('/api', leadsRoutes);
 
@@ -125,7 +163,6 @@ export async function startServer() {
   return { app, server };
 }
 
-const __filename = fileURLToPath(import.meta.url);
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   startServer().catch((err) => {
     console.error('Failed to start server:', err.message);

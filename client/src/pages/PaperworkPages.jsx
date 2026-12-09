@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, CreditCard, FileText, Lock, X } from 'lucide-react';
+import { apiFetch, parseJsonSafe } from '../utils/api';
 
 export function SubmitApplicationPage() {
   const [mode, setMode] = useState('full');
@@ -190,7 +191,7 @@ export function MakePaymentPage() {
   const [reference, setReference] = useState('');
   const [authorized, setAuthorized] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [paid, setPaid] = useState(false);
+  const [paid, setPaid] = useState(null);
   const [error, setError] = useState('');
 
   const numericAmount = Math.max(0, Number(amount) || 0);
@@ -206,18 +207,19 @@ export function MakePaymentPage() {
     setSubmitting(true);
     setError('');
     try {
-      const res = await fetch('/api/inquiries', {
+      const res = await apiFetch('/api/payments/create-intent', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
           email,
-          type: 'contact',
-          message: `[Payment Authorization] Method: ${method.toUpperCase()} | Base: $${numericAmount.toFixed(2)} | Fee: $${fee.toFixed(2)} | Total: $${total.toFixed(2)} | Ref: ${reference}`,
+          amount: numericAmount,
+          method,
+          reference,
         }),
       });
-      if (!res.ok) throw new Error('Unable to record payment authorization');
-      setPaid(true);
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.error || 'Unable to process payment');
+      setPaid(data.payment);
     } catch (err) {
       setError(err.message || 'Payment failed');
     } finally {
@@ -242,7 +244,7 @@ export function MakePaymentPage() {
               <Check size={18} /> Payment Authorization Logged
             </div>
             <p className="t-15" style={{ color: '#4b5563' }}>
-              Total authorized: <strong>${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>. A receipt confirmation has been sent to {email}.
+              Total authorized: <strong>${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>. Transaction ID: <code>{paid.providerIntentId}</code> ({paid.status}). A receipt confirmation has been sent to {email}.
             </p>
           </div>
         ) : (
