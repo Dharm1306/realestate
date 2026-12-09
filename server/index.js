@@ -1,0 +1,134 @@
+import express from 'express';
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
+import cookieParser from 'cookie-parser';
+import dns from 'node:dns';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { seedDatabaseIfEmpty } from './seed.js';
+import {
+  createHelmetMiddleware,
+  createCorsMiddleware,
+  sanitizeRequest,
+  requestIdMiddleware,
+  issueCsrfToken,
+  requireCsrf,
+  apiLimiter,
+} from './middleware/security.js';
+import authRoutes from './routes/auth.js';
+import listingsRoutes from './routes/listings.js';
+import contentRoutes from './routes/content.js';
+import leadsRoutes from './routes/leads.js';
+
+dotenv.config();
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(requestIdMiddleware);
+  app.use(createHelmetMiddleware());
+  app.use(createCorsMiddleware());
+  app.use(cookieParser());
+  app.use(express.json({ limit: '100kb' }));
+  app.use(sanitizeRequest);
+  app.use('/api', apiLimiter);
+
+  app.get('/api/health', (_req, res) => {
+    const isConnected = mongoose.connection.readyState === 1;
+    res.status(isConnected ? 200 : 503).json({
+      status: isConnected ? 'ok' : 'degraded',
+      database: isConnected ? 'mongodb' : 'disconnected',
+      uptimeSeconds: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/csrf-token', issueCsrfToken);
+  app.use('/api', requireCsrf);
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/listings', listingsRoutes);
+  app.use('/api', contentRoutes);
+  app.use('/api', leadsRoutes);
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((err, req, res, _next) => {
+    if (err.message === 'Not allowed by CORS policy') {
+      return res.status(403).json({ error: 'Origin not allowed.' });
+    }
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Invalid JSON payload.' });
+    }
+    const status = err.statusCode || err.status || 500;
+    const message = status >= 500 ? 'Internal server error.' : err.message;
+    if (status >= 500) {
+      console.error(`[Server Error][${req.requestId || 'unknown'}]`, err);
+    }
+    return res.status(status).json({ error: message, requestId: req.requestId });
+  });
+
+  return app;
+}
+
+export async function startServer() {
+  dns.setServers(['8.8.8.8', '8.8.4.4']);
+
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is required in server/.env');
+  }
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET is required in server/.env');
+  }
+
+  const PORT = process.env.PORT || 5000;
+
+  await mongoose.connect(process.env.MONGODB_URI, {
+    serverSelectionTimeoutMS: 5000,
+    maxPoolSize: 10,
+    minPoolSize: 2,
+  });
+  console.log('Connected to MongoDB Atlas');
+
+  const seeded = await seedDatabaseIfEmpty();
+  if (Object.keys(seeded).length > 0) {
+    console.log('Seeded empty MongoDB Atlas collections:', seeded);
+  }
+
+  const app = createApp();
+  const server = app.listen(PORT, () => {
+    console.log(`FIND Real Estate server running on http://localhost:${PORT}`);
+  });
+
+  const shutdown = async (signal) => {
+    console.log(`Received ${signal}. Shutting down gracefully...`);
+    server.close(async () => {
+      try {
+        await mongoose.connection.close();
+        console.log('MongoDB connection closed.');
+        process.exit(0);
+      } catch (err) {
+        console.error('Error closing MongoDB connection:', err);
+        process.exit(1);
+      }
+    });
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  return { app, server };
+}
+
+const __filename = fileURLToPath(import.meta.url);
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err.message);
+    process.exit(1);
+  });
+}

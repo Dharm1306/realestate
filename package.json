@@ -1,0 +1,13 @@
+{
+  "name": "find-realestate-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "npm --prefix client run build",
+    "test": "npm --prefix server test",
+    "start:server": "npm --prefix server start",
+    "start:client": "npm --prefix client run dev",
+    "backup": "npm --prefix server run backup",
+    "restore": "npm --prefix server run restore"
+  }
+}
