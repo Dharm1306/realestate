@@ -482,17 +482,8 @@ export function SearchPage() {
       <div className="container" style={{ paddingBottom: '8rem' }}>
         {viewMode === 'map' ? (
           <div className="search-map-split">
-            {/* Sticky Interactive Leaflet Map */}
-            <div
-              style={{
-                position: 'sticky',
-                top: '11rem',
-                height: 'calc(100vh - 13rem)',
-                backgroundColor: '#e8eff5',
-                border: '1px solid rgba(21,23,23,0.1)',
-                overflow: 'hidden',
-              }}
-            >
+            {/* Interactive Leaflet Map */}
+            <div className="search-map-pane">
               <ListingsMap
                 listings={listings}
                 activeId={hoveredListingId}

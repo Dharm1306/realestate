@@ -309,7 +309,7 @@ export default function JoinPage() {
               Legacy brokerages take up to 30–50% of your hard-earned commission to pay for corporate layers. FIND flips the model: lean technology, transparent splits, same-day payouts, and direct equity participation.
             </p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
+          <div className="responsive-grid-2" style={{ gap: '1rem' }}>
             {[
               { stat: '100%', label: 'Max commission plan' },
               { stat: '24hr', label: 'Onboarding launch' },
@@ -611,7 +611,7 @@ export default function JoinPage() {
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   style={{ padding: '0.75rem 0.9rem', borderRadius: '0.6rem', border: '1px solid #d1d5db' }}
                 />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.75rem' }}>
                   <select
                     value={form.market}
                     onChange={(e) => setForm({ ...form, market: e.target.value })}

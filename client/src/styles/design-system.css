@@ -15,7 +15,7 @@
 }
 
 html {
-  font-size: 2.6666666667vw;
+  font-size: clamp(9px, 2.55vw, 11px);
   height: 100%;
   background-color: var(--color-bg);
   color: var(--color-text);
@@ -26,7 +26,13 @@ html {
 
 @media (min-width: 768px) {
   html {
-    font-size: 0.5208333333vw;
+    font-size: clamp(8px, 0.85vw, 10px);
+  }
+}
+
+@media (min-width: 1200px) {
+  html {
+    font-size: clamp(8.5px, 0.5208333333vw, 10px);
   }
 }
 
@@ -2789,5 +2795,56 @@ button {
   to {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Responsive layout utilities */
+img,
+video {
+  max-width: 100%;
+}
+
+.filter-popover {
+  max-width: calc(100vw - 3rem);
+}
+
+.responsive-grid-2,
+.responsive-grid-3,
+.responsive-grid-detail,
+.responsive-listing-row {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .responsive-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .responsive-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .responsive-grid-detail {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .responsive-listing-row {
+    grid-template-columns: 12rem 1fr auto;
+  }
+}
+
+.search-map-pane {
+  position: relative;
+  top: 0;
+  height: 42vh;
+  min-height: 280px;
+  background-color: #e8eff5;
+  border: 1px solid rgba(21, 23, 23, 0.1);
+  overflow: hidden;
+}
+
+@media (min-width: 992px) {
+  .search-map-pane {
+    position: sticky;
+    top: 11rem;
+    height: calc(100vh - 13rem);
   }
 }

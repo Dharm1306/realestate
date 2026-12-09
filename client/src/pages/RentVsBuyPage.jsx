@@ -200,7 +200,7 @@ export default function RentVsBuyPage() {
           <div style={{ backgroundColor: '#0D0D0D', color: '#ffffff', padding: '2rem' }}>
             <p className="eyebrow" style={{ color: '#9ca3af', marginBottom: '0.4rem' }}>BUYING</p>
             <h2 className="h3" style={{ fontSize: '1.5rem', marginBottom: '1.25rem' }}>Home Purchase Scenario</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+            <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
               <div>
                 <label className="t-13" style={{ display: 'block', color: '#9ca3af', marginBottom: '0.35rem' }}>
                   Purchase Price ($)

@@ -623,7 +623,7 @@ export function AuthPortalPage() {
                 value={listingForm.address}
                 onChange={(e) => setListingForm({ ...listingForm, address: e.target.value })}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2rem' }}>
+              <div className="responsive-grid-2" style={{ gap: '1.2rem' }}>
                 <input
                   type="text"
                   placeholder="Neighborhood"
@@ -641,7 +641,7 @@ export function AuthPortalPage() {
                   onChange={(e) => setListingForm({ ...listingForm, price: e.target.value })}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2rem' }}>
+              <div className="responsive-grid-2" style={{ gap: '1.2rem' }}>
                 <select
                   className="portal-input"
                   value={listingForm.status}
@@ -659,7 +659,7 @@ export function AuthPortalPage() {
                   <option value="Commercial">Commercial</option>
                 </select>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+              <div className="responsive-grid-3" style={{ gap: '1rem' }}>
                 <input
                   type="number"
                   placeholder="Beds"
@@ -683,7 +683,7 @@ export function AuthPortalPage() {
                   onChange={(e) => setListingForm({ ...listingForm, sqft: e.target.value })}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.2rem' }}>
+              <div className="responsive-grid-2" style={{ gap: '1.2rem' }}>
                 <input
                   type="number"
                   step="0.0001"
@@ -761,9 +761,8 @@ export function AuthPortalPage() {
                 {myListings.map((item) => (
                   <div
                     key={item._id}
+                    className="responsive-listing-row"
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: '12rem 1fr auto',
                       gap: '2rem',
                       alignItems: 'center',
                       border: '1px solid rgba(21,23,23,0.1)',

@@ -145,9 +145,8 @@ export default function NeighborhoodsPage() {
           </div>
 
           <div
+            className="responsive-grid-3"
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
               gridAutoRows: '110px',
               gap: '0.75rem',
             }}

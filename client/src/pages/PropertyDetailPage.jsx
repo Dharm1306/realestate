@@ -218,9 +218,10 @@ export default function PropertyDetailPage() {
 
         {/* Multi-photo Gallery */}
         <div
+          className={images.length > 1 ? 'responsive-grid-detail' : undefined}
           style={{
             display: 'grid',
-            gridTemplateColumns: images.length > 1 ? 'minmax(0, 2fr) minmax(0, 1fr)' : '1fr',
+            gridTemplateColumns: images.length > 1 ? undefined : '1fr',
             gap: '0.75rem',
             marginBottom: '2.5rem',
           }}
